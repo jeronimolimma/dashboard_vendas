@@ -1,0 +1,561 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dashboard de Vendas</title>
+    <link rel="stylesheet" href="style.css">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>📈</text></svg>">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chartjs-plugin-datalabels@2"></script>
+</head>
+<body class="app-loading">
+    <!-- Tela de Carregamento Inicial (Splash) -->
+    <div class="splash-screen">
+        <div class="logo-icon splash-logo">S</div>
+        <p style="margin-top: 1.5rem; color: var(--text-muted); font-size: 0.8rem; letter-spacing: 2px; text-transform: uppercase;">
+            Iniciando SalesPro...
+        </p>
+    </div>
+
+    <!-- Overlay de Login/Cadastro -->
+    <div id="auth-overlay" class="auth-overlay">
+        <div class="auth-card auth-split-layout">
+            <!-- Lado Esquerdo: Branding -->
+            <div class="auth-branding">
+                <div class="auth-logo">
+                    <div class="logo-icon">S</div>
+                    <span>SalesPro</span>
+                </div>
+                <p>Gestão inteligente de vendas e performance em tempo real.</p>
+            </div>
+
+            <!-- Lado Direito: Formulário -->
+            <div class="auth-form-side">
+                <div class="auth-header">
+                    <h2 id="auth-title">Bem-vindo de volta</h2>
+                    <p id="auth-subtitle">Insira suas credenciais para acessar o painel</p>
+                </div>
+                <form id="auth-form">
+                    <div class="auth-input-group">
+                        <span class="input-icon">📧</span>
+                        <input type="email" id="auth-user" placeholder="seu@email.com" required>
+                    </div>
+                    <div class="auth-input-group" id="pass-group">
+                        <span class="input-icon">🔒</span>
+                        <input type="password" id="auth-pass" placeholder="Senha">
+                        <button type="button" id="toggle-password" class="btn-view-pass">
+                            <svg id="eye-icon" xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path>
+                                <circle cx="12" cy="12" r="3"></circle>
+                            </svg>
+                        </button>
+                    </div>
+                    <div class="auth-options" id="auth-options">
+                        <label class="remember-me">
+                            <input type="checkbox" id="remember-me"> Lembrar-me
+                        </label>
+                        <a href="#" id="link-forgot-pass" class="forgot-link">Esqueci minha senha</a>
+                    </div>
+                    <button type="submit" id="btn-auth-submit" class="btn-auth">Acessar Sistema</button>
+                    <p class="auth-toggle">
+                        <span id="auth-msg">Ainda não tem acesso?</span> 
+                        <a href="#" id="toggle-auth">Cadastre-se</a>
+                    </p>
+                    <p class="auth-toggle" id="back-to-login-container" style="display: none;">
+                        <a href="#" id="btn-back-login">Voltar para o Login</a>
+                    </p>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal de Edição de Usuário (Admin) -->
+    <div id="user-edit-modal" class="auth-overlay" style="display: none; background: rgba(0,0,0,0.8); z-index: 10001;">
+        <div class="auth-card">
+            <div class="auth-header">
+                <h2>Editar Funcionário</h2>
+                <p>Ajuste os dados de cadastro e acesso</p>
+            </div>
+            <form id="user-edit-form">
+                <input type="hidden" id="edit-user-id">
+                <div class="form-grid">
+                    <div class="form-group">
+                        <label>Nome do Funcionário</label>
+                        <input type="text" id="edit-user-name" placeholder="Nome completo" required>
+                    </div>
+                    <div class="form-group">
+                        <label>E-mail (Apenas Leitura)</label>
+                        <input type="email" id="edit-user-email" readonly class="input-readonly">
+                    </div>
+                    <div class="form-group full-width">
+                        <label>Nível de Acesso</label>
+                        <select id="edit-user-role" required>
+                            <option value="user">Vendedor (User)</option>
+                            <option value="admin">Administrador (Admin)</option>
+                        </select>
+                    </div>
+                    <div class="form-group full-width" style="flex-direction: row; align-items: center; gap: 10px;">
+                        <label class="remember-me" style="margin: 0;">
+                            <input type="checkbox" id="edit-user-active" checked> 
+                            Conta Ativa (Aparece no dropdown de vendas)
+                        </label>
+                    </div>
+                </div>
+                <div style="display: flex; gap: 10px; margin-top: 1rem;">
+                    <button type="submit" class="btn-auth" style="margin: 0;">Salvar</button>
+                    <button type="button" id="btn-close-edit-modal" class="btn-auth btn-secondary" style="margin: 0;">Cancelar</button>
+                </div>
+                <button type="button" id="btn-send-reset-pass" class="btn-auth btn-edit-photo" style="margin-top: 1rem; width: 100%; border-color: var(--primary);">
+                    📧 Enviar Redefinição de Senha
+                </button>
+            </form>
+        </div>
+    </div>
+
+    <div class="container main-app">
+        <button id="mobile-menu-toggle" class="mobile-menu-toggle">☰</button>
+        <aside class="sidebar" id="sidebar">
+            <div class="sidebar-header">
+                <div class="logo">
+                    <div class="user-avatar small-header" id="user-avatar-header"></div> <span>SalesPro</span>
+                </div>
+            </div>
+            <nav>
+                <ul>
+                    <li><a href="#" class="nav-link active" data-target="dashboard-view"><span class="icon">📊</span> Painel</a></li>
+                    <li><a href="#" class="nav-link" data-target="entry-view"><span class="icon">📝</span> Lançar Venda</a></li>
+                    <li><a href="#" class="nav-link" data-target="profile-view"><span class="icon">👤</span> Minha Conta</a></li>
+                    <li class="admin-only-nav"><a href="#" class="nav-link" data-target="user-view"><span class="icon">👥</span> Usuários</a></li>
+                </ul>
+                <button id="theme-toggle" class="nav-link" style="margin-top: 1rem; cursor: pointer; width: 100%; border: none; background: transparent;">
+                    <span class="icon">🌓</span> <span class="theme-text">Modo Escuro</span>
+                </button>
+            </nav>
+            <div class="user-info-sidebar">
+                <div class="user-avatar" id="user-avatar-sidebar"></div>
+                <div class="user-details">
+                    <span id="logged-user-name">Usuário</span>
+                    <small id="logged-user-role">Nível</small>
+                </div>
+                <button id="btn-logout" class="btn-logout-sidebar">Sair</button>
+            </div>
+        </aside>
+        <div id="sidebar-overlay" class="sidebar-overlay"></div>
+
+        <main class="content">
+            <div id="sync-indicator" class="sync-indicator">
+                <span class="sync-dot"></span> Sincronizando dados...
+            </div>
+            <div id="dashboard-view" class="view">
+                <header>
+                    <h1 class="page-title">Resumo Operacional</h1>
+                </header>
+
+                <section class="kpis">
+                    <div class="card">
+                        <div class="card-header"><h3>Faturamento Total</h3> <span class="card-icon">💰</span></div>
+                        <p class="card-value" id="totalSales">R$ 0,00</p>
+                    </div>
+                    <div class="card meta-card" id="meta-card">
+                        <h3 id="meta-title">Meta do Dia</h3>
+                        <p id="dailyGoalProgress">0%</p>
+                        <div class="progress-container">
+                            <div id="goal-bar" class="progress-bar"></div>
+                        </div>
+                    </div>
+                    <div class="card">
+                        <div class="card-header"><h3>Volume de Vendas</h3> <span class="card-icon">📦</span></div>
+                        <p class="card-value" id="countSales">0</p>
+                    </div>
+                    <div class="card">
+                        <div class="card-header"><h3>Ticket Médio (Hoje)</h3> <span class="card-icon">🎫</span></div>
+                        <p class="card-value" id="avgTicketDay">R$ 0,00</p>
+                    </div>
+                    <div class="card">
+                        <div class="card-header"><h3>Ticket Médio (Mês)</h3> <span class="card-icon">🗓️</span></div>
+                        <p class="card-value" id="avgTicketMonth">R$ 0,00</p>
+                    </div>
+                    <div class="card destaque">
+                        <div class="card-header"><h3>Taxa de Conversão</h3> <span class="card-icon">🎯</span></div>
+                        <p class="card-value" id="conversionRate">0%</p>
+                    </div>
+                </section>
+
+                <section class="filters card">
+                    <div class="filter-group">
+                        <label for="filterMonth">Mês:</label>
+                        <input type="month" id="filterMonth">
+                        <label for="startDate">De:</label>
+                        <input type="date" id="startDate">
+                        <label for="endDate">Até:</label>
+                        <input type="date" id="endDate">
+                        <label for="totalAttendance">Total Atendimentos:</label>
+                        <input type="number" id="totalAttendance" placeholder="Ex: 50" min="0">
+                        <label for="filterSeller">Vendedor:</label>
+                        <select id="filterSeller">
+                            <option value="">Todos os Vendedores</option>
+                        </select>
+                        <div class="admin-only" style="display: contents;">
+                            <label for="filterUser">Lançado por:</label>
+                            <select id="filterUser">
+                                <option value="">Todos os Usuários</option>
+                            </select>
+                        </div>
+                        <div class="filter-actions">
+                            <button id="btnFilter">Filtrar</button>
+                            <button id="btnClearFilter" class="btn-secondary">Limpar</button>
+                        </div>
+                    </div>
+                </section>
+
+                <div class="charts-grid">
+                    <section class="chart-section card">
+                        <h2>Vendas por Vendedor</h2>
+                        <div class="chart-container">
+                            <canvas id="salesChart"></canvas>
+                            <div class="chart-loading" id="salesChartLoading"><div class="spinner"></div></div>
+                        </div>
+                    </section>
+
+                    <section class="chart-section card">
+                        <h2>Vendas por Tipo de Cliente</h2>
+                        <div class="chart-container">
+                            <canvas id="clientTypeChart"></canvas>
+                            <div class="chart-loading" id="clientTypeChartLoading"><div class="spinner"></div></div>
+                        </div>
+                    </section>
+
+                    <section class="chart-section card">
+                        <h2>Vendas por Forma de Pagamento</h2>
+                        <div class="chart-container">
+                            <canvas id="paymentMethodChart"></canvas>
+                            <div class="chart-loading" id="paymentMethodChartLoading"><div class="spinner"></div></div>
+                        </div>
+                    </section>
+                </div>
+
+                <div class="charts-grid">
+                    <section class="chart-section card">
+                        <h2>Atendimentos por Dia</h2>
+                        <div class="chart-container">
+                            <canvas id="attendanceDailyChart"></canvas>
+                            <div class="chart-loading" id="attendanceDailyChartLoading"><div class="spinner"></div></div>
+                        </div>
+                    </section>
+
+                    <section class="chart-section card">
+                        <h2>Vendas por Dia</h2>
+                        <div class="chart-container">
+                            <canvas id="salesDailyChart"></canvas>
+                            <div class="chart-loading" id="salesDailyChartLoading"><div class="spinner"></div></div>
+                        </div>
+                    </section>
+
+                    <section class="chart-section card">
+                        <h2>Faturamento vs Frete</h2>
+                        <div class="chart-container">
+                            <canvas id="revenueComparisonChart"></canvas>
+                            <div class="chart-loading" id="revenueComparisonChartLoading"><div class="spinner"></div></div>
+                        </div>
+                    </section>
+                </div>
+
+                <!-- Seção de Rankings -->
+                <div class="charts-grid">
+                    <section class="chart-section card">
+                        <h2>🏆 Top Clientes (R$)</h2>
+                        <ul id="topPatientsList" class="ranking-list"></ul>
+                    </section>
+
+                    <section class="chart-section card">
+                        <h2>🩺 Top Médicos (R$)</h2>
+                        <ul id="topDoctorsList" class="ranking-list"></ul>
+                    </section>
+                </div>
+
+                <section class="management">
+                    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1.25rem; flex-wrap: wrap; gap: 1rem;">
+                        <h2 style="margin-bottom: 0;">Histórico de Vendas</h2>
+                        <div class="auth-input-group" style="margin-bottom: 0; width: 100%; max-width: 300px;">
+                            <span class="input-icon">🔍</span>
+                            <input type="text" id="salesSearch" placeholder="Busca inteligente (vendedor, produto...)" style="padding-left: 2.5rem; height: 40px;">
+                        </div>
+                    </div>
+                    <div class="table-container">
+                        <table>
+                            <thead>
+                                <tr>
+                                    <th>Data</th>
+                                    <th>Produto</th>
+                                    <th>Paciente</th>
+                                    <th>Vendedor</th>
+                                    <th>Tipo Cliente</th>
+                                    <th>Pagamento</th>
+                                    <th>Médico</th>
+                                    <th>Lançador</th>
+                                    <th>Frete</th>
+                                    <th>Total</th>
+                                    <th>Ações</th>
+                                </tr>
+                            </thead>
+                            <tbody id="salesTableBody"></tbody>
+                        </table>
+                    </div>
+                    <div class="pagination-container">
+                        <button id="prevPage" class="btn-secondary btn-sm">Anterior</button>
+                        <span id="pageIndicator">Página 1 de 1</span>
+                        <button id="nextPage" class="btn-secondary btn-sm">Próximo</button>
+                    </div>
+                </section>
+            </div>
+
+            <div id="entry-view" class="view" style="display: none;">
+                <header>
+                    <h1>Novo Lançamento</h1>
+                </header>
+                
+                <section class="entry-form attendance-section">
+                    <h2>Registrar Fluxo de Atendimento (Conversão)</h2>
+                    <p class="section-desc">Registre o total de pessoas atendidas no dia para calcular a conversão.</p>
+                    <form id="attendanceForm" class="attendance-form-layout">
+                        <div class="form-group">
+                            <label>Data</label>
+                            <input type="date" id="attDate" required>
+                        </div>
+                        <div class="form-group">
+                            <label>Total de Atendimentos</label>
+                            <input type="number" id="attCount" placeholder="Ex: 50" required min="1">
+                        </div>
+                        <button type="submit">Salvar Fluxo</button>
+                    </form>
+                </section>
+
+                <section class="entry-form">
+                    <h2>Detalhes da Venda</h2>
+                    <form id="salesForm">
+                        <input type="hidden" id="editIndex" value="-1">
+                        <div class="form-grid" style="border-bottom: 1px solid var(--border); padding-bottom: 1.5rem; margin-bottom: 1rem;">
+                            <div class="form-group" style="grid-column: span 2;">
+                                <label>Adicionar Produto</label>
+                                <div style="display: grid; grid-template-columns: 2fr 1fr 1fr auto; gap: 0.5rem; align-items: end;">
+                                    <input type="text" id="item-name" placeholder="Nome do produto">
+                                    <input type="number" id="item-qty" placeholder="Qtd" min="1">
+                                    <input type="number" id="item-price" placeholder="Preço Un." step="0.01">
+                                    <button type="button" id="btn-add-item" style="padding: 0.75rem; background: var(--accent-cyan);">+</button>
+                                </div>
+                            </div>
+                            <div class="full-width">
+                                <table class="items-table" id="items-table" style="display: none; width: 100%; margin-top: 1rem; font-size: 0.85rem;">
+                                    <thead>
+                                        <tr>
+                                            <th>Produto</th>
+                                            <th>Qtd</th>
+                                            <th>Subtotal</th>
+                                            <th></th>
+                                        </tr>
+                                    </thead>
+                                    <tbody id="items-list-body"></tbody>
+                                </table>
+                            </div>
+                        </div>
+
+                        <div class="form-grid">
+                            <div class="form-group">
+                                <label>Nome do Paciente</label>
+                                <input type="text" id="patientName" required placeholder="Nome completo">
+                            </div>
+                            <div class="form-group">
+                                <label>Data da Venda</label>
+                                <input type="date" id="saleDate" required>
+                            </div>
+                            <div class="form-group">
+                                <label>Frete (R$)</label>
+                                <input type="number" id="shipping" step="0.01" placeholder="0.00" value="0.00">
+                            </div>
+                            <div class="form-group">
+                                <label>Valor Total (R$)</label>
+                                <input type="number" id="value" step="0.01" required readonly class="input-readonly" title="Soma dos itens + frete">
+                            </div>
+                            <div class="form-group">
+                                <label>Vendedor</label>
+                                <select id="seller" required>
+                                    <option value="">Selecione o vendedor...</option>
+                                </select>
+                            </div>
+                            <div class="form-group">
+                                <label>Classificação do Cliente</label>
+                                <select id="clientType" required>
+                                    <option value="">Selecione...</option>
+                                    <option value="Primeira Compra">Cliente primeira compra</option>
+                                    <option value="Recompra">Cliente recompra</option>
+                                    <option value="Indicação Médica">Cliente indicação médica</option>
+                                    <option value="Reativação">Cliente reativação</option>
+                                </select>
+                            </div>
+                            <div class="form-group">
+                                <label>Forma de Pagamento</label>
+                                <select id="paymentMethod" required>
+                                    <option value="">Selecione...</option>
+                                    <option value="Dinheiro">Dinheiro</option>
+                                    <option value="PIX">PIX</option>
+                                    <option value="Cartão de Crédito">Cartão de Crédito</option>
+                                    <option value="Cartão de Débito">Cartão de Débito</option>
+                                    <option value="Boleto">Boleto</option>
+                                </select>
+                            </div>
+                            <div class="form-group full-width">
+                                <label>Médico Prescritor (Opcional)</label>
+                                <input type="text" id="doctor" placeholder="Nome do médico">
+                            </div>
+                        </div>
+                        <button type="submit" class="btn-submit" id="btnSubmitForm">Registrar Venda</button>
+                    </form>
+                </section>
+            </div>
+
+            <div id="profile-view" class="view" style="display: none;">
+                <header>
+                    <h1>Minha Conta</h1>
+                </header>
+                <div class="profile-grid">
+                    <section class="card profile-side">
+                        <div class="profile-identity">
+                            <div class="profile-avatar-container">
+                                <div class="user-avatar x-large" id="user-avatar-profile"></div>
+                                <div class="avatar-actions">
+                                    <label for="avatar-input" class="btn-action-sm btn-edit-photo" title="Alterar Foto">
+                                        <span>📷</span> Alterar
+                                    </label>
+                                    <button id="btn-remove-avatar" class="btn-action-sm btn-delete-photo" title="Remover Foto">
+                                        <span>🗑️</span> Remover
+                                    </button>
+                                </div>
+                                <input type="file" id="avatar-input" accept="image/*" style="display: none;">
+                            </div>
+                            <h2 id="profile-display-name">Usuário</h2>
+                            <span class="badge" id="profile-display-role"></span>
+                        </div>
+
+                        <div class="profile-stats-mini">
+                            <div class="stat-item">
+                                <span class="stat-label">Vendas Lançadas</span>
+                                <span class="stat-value" id="user-sales-count">0</span>
+                            </div>
+                            <div class="stat-item">
+                                <span class="stat-label">Total no Mês</span>
+                                <span class="stat-value" id="user-month-total">R$ 0,00</span>
+                            </div>
+                            <div class="stat-item" style="grid-column: 1 / -1; margin-top: 1rem;">
+                                <span class="stat-label">Progresso da Meta Pessoal</span>
+                                <div class="progress-container" style="height: 10px; background: rgba(0,0,0,0.4);">
+                                    <div id="user-goal-bar" class="progress-bar" style="background: var(--accent-pink); box-shadow: 0 0 10px var(--accent-pink);"></div>
+                                </div>
+                                <small id="user-goal-percent" style="display: block; margin-top: 0.5rem; color: var(--text-muted); font-size: 0.75rem;">Defina sua meta abaixo</small>
+                            </div>
+                        </div>
+                    </section>
+
+                    <section class="profile-settings">
+                        <div class="card settings-group">
+                            <div class="settings-header">
+                                <span class="header-icon">📈</span> <h3>Meu Desempenho (Últimos 7 Dias)</h3>
+                            </div>
+                            <div class="chart-container sm">
+                                <canvas id="userPerformanceChart"></canvas>
+                                <div class="chart-loading" id="userPerformanceChartLoading"><div class="spinner"></div></div>
+                            </div>
+                        </div>
+
+                        <form id="profile-info-form" class="card settings-group">
+                            <div class="settings-header">
+                                <span class="header-icon">👤</span> <h3>Informações de Perfil</h3>
+                            </div>
+                            <div class="form-grid">
+                                <div class="form-group">
+                                    <label>Nome de Exibição</label>
+                                    <input type="text" id="profile-username" placeholder="Seu nome" required>
+                                </div>
+                                <div class="form-group">
+                                    <label>Cargo / Nível</label>
+                                    <input type="text" id="profile-role" readonly>
+                                </div>
+                                <div class="form-group full-width">
+                                    <label>Meta Pessoal Mensal (R$)</label>
+                                    <input type="number" id="profile-personal-goal" step="0.01" placeholder="Ex: 5000.00">
+                                </div>
+                            </div>
+                            <button type="submit" class="btn-auth">Salvar Nome</button>
+                        </form>
+
+                        <div class="card settings-group">
+                            <div class="settings-header">
+                                <span class="header-icon">🔒</span> <h3>Segurança</h3>
+                            </div>
+                            <p class="settings-desc">Atualize sua senha para manter a conta segura.</p>
+                        <form id="change-pass-form">
+                            <div class="form-group">
+                                <label>Nova Senha</label>
+                                <input type="password" id="new-password" required placeholder="Digite sua nova senha">
+                            </div>
+                            <button type="submit" class="btn-auth">Atualizar Senha</button>
+                        </form>
+                        </div>
+
+                        <!-- Configuração Global (Apenas Admin) -->
+                        <div class="card settings-group admin-only">
+                            <div class="settings-header">
+                                <span class="header-icon">⚙️</span> <h3>Configurações do Sistema</h3>
+                            </div>
+                            <p class="settings-desc">Defina parâmetros globais para o dashboard.</p>
+                            <form id="system-settings-form">
+                                <div class="form-group">
+                                    <label>Meta Diária de Vendas (R$)</label>
+                                    <input type="number" id="input-daily-goal" step="0.01" required placeholder="Ex: 12000.00">
+                                </div>
+                                <button type="submit" class="btn-auth">Atualizar Meta</button>
+                            </form>
+                        </div>
+                    </section>
+                </div>
+            </div>
+
+            <div id="user-view" class="view" style="display: none;">
+                <header>
+                    <h1>Gerenciar Usuários</h1>
+                </header>
+                <section class="management">
+                    <div class="table-container">
+                        <table>
+                            <thead>
+                                <tr>
+                                    <th>Foto</th>
+                                    <th>Usuário</th>
+                                    <th>Status</th>
+                                    <th>Permissão</th>
+                                    <th>Ações</th>
+                                </tr>
+                            </thead>
+                            <tbody id="userTableBody"></tbody>
+                        </table>
+                    </div>
+                </section>
+            </div>
+        </main>
+    </div>
+
+    <div id="toast-container" class="toast-container"></div>
+    
+    <!-- Efeito de Meta Atingida -->
+    <div id="celebration-overlay" class="celebration-overlay">
+        <div class="celebration-content">
+            <h1>🎉 META ATINGIDA! 🎉</h1>
+            <p>Parabéns equipe! O objetivo de R$ 12.000,00 foi alcançado.</p>
+        </div>
+    </div>
+
+    <script type="module" src="script.js"></script>
+</body>
+</html>
